@@ -38,7 +38,7 @@ export function loadTune() { const t = ls.get('greenlight.tune3'); if (t) for (c
 export function storeTune() { ls.set('greenlight.tune3', CFG); }
 
 // ---- save data
-export const save = { cash: 0, owned: ['muscle'], car: 'muscle', paint: {}, medals: {}, best: {}, opts: { quality: 'auto', unit: 'kmh', music: 0.5, sfx: 0.9, auto: isTouch, cam: 0, split: 'h', assist: 1, speed: 0, headon: 'deadly', style: 'std' } };
+export const save = { cash: 0, owned: ['muscle'], car: 'muscle', paint: {}, medals: {}, best: {}, opts: { quality: 'auto', unit: 'kmh', music: 0.5, sfx: 0.9, auto: true, cam: 0, split: 'h', assist: 1, speed: 0, headon: 'deadly', style: 'std' } };
 export function loadSave() { const s = ls.get('greenlight.save.v1'); if (!s) return; for (const k of ['cash', 'owned', 'car', 'paint', 'medals', 'best']) if (s[k] !== undefined) save[k] = s[k]; Object.assign(save.opts, s.opts || {}); }
 export function storeSave() { ls.set('greenlight.save.v1', save); }
 
