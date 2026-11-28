@@ -43,11 +43,12 @@ export function loadSave() { const s = ls.get('greenlight.save.v1'); if (!s) ret
 export function storeSave() { ls.set('greenlight.save.v1', save); }
 
 // ---- gamepads: ignore phantom devices (a second HID device some dongles create, with axes stuck at -1)
-// a pad only counts once something on it actually moves, and any axis or button that rests far from zero is ignored
+// a pad only counts once a face button (A/B/X/Y) or Start is pressed on it; anything resting far from zero is ignored,
+// and gas/brake triggers are only read from standard-layout pads
 const PADREST = {};
 export function livePads() { const out = []; try { for (const g of (navigator.getGamepads ? navigator.getGamepads() : [])) { if (!g || !g.connected) continue; let r = PADREST[g.index]; if (!r || r.id !== g.id) r = PADREST[g.index] = { id: g.id, ax: [...g.axes], bt: g.buttons.map(b => b.value), live: false };
   g.axes.forEach((v, i) => { if (Math.abs(r.ax[i] || 0) > 0.5 && Math.abs(v) < 0.2) r.ax[i] = 0; }); g.buttons.forEach((b, i) => { if ((r.bt[i] || 0) > 0.5 && b.value < 0.1) r.bt[i] = 0; });
-  if (!r.live && (g.axes.some((v, i) => Math.abs(v - (r.ax[i] || 0)) > 0.4) || g.buttons.some((b, i) => Math.abs(b.value - (r.bt[i] || 0)) > 0.5))) r.live = true; if (r.live) out.push(g); } } catch (e) { } return out; }
+  if (!r.live && [0, 1, 2, 3, 9].some(i => g.buttons[i] && g.buttons[i].value > 0.5 && (r.bt[i] || 0) < 0.5)) r.live = true; if (r.live) out.push(g); } } catch (e) { } return out; }
 export function padX(g, i = 0) { const r = PADREST[g.index]; if (r && Math.abs(r.ax[i] || 0) > 0.5) return 0; const v = g.axes[i] || 0; return Math.abs(v) > 0.15 ? Math.sign(v) * Math.min(1, (Math.abs(v) - 0.15) / 0.85) : 0; }
 export function padB(g, i) { const r = PADREST[g.index]; if (r && (r.bt[i] || 0) > 0.5) return 0; return g.buttons[i] ? g.buttons[i].value : 0; }
 // ---- input: keyboard + gamepad + touch merged into one state
@@ -59,7 +60,7 @@ export const input = { steer: 0, throttle: 0, brake: 0, boost: false, pressed: n
     if (k.has('ArrowUp') || k.has('KeyW')) th = 1; if (k.has('ArrowDown') || k.has('KeyS')) br = 1;
     if (k.has('Space') || k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyX')) bo = true;
     try { for (const g of livePads()) { const ax = padX(g, 0); if (ax) { st = ax; analog = true; }
-      const b = i => padB(g, i); th = Math.max(th, b(7)); br = Math.max(br, b(6)); if (b(0) > 0.5 || b(2) > 0.5 || b(5) > 0.5) bo = true;
+      const b = i => padB(g, i); const std = g.mapping === 'standard'; th = Math.max(th, std ? b(7) : 0); br = Math.max(br, std ? b(6) : 0); if (b(0) > 0.5 || b(2) > 0.5 || b(5) > 0.5) bo = true;
       const ed = (i, code) => { const d = b(i) > 0.5; if (d && !this['_g' + i]) this.pressed.add(code); this['_g' + i] = d; }; ed(9, 'Escape'); ed(8, 'KeyV'); ed(3, 'KeyC'); ed(1, 'KeyR'); ed(0, 'Enter'); } } catch (e) { }
     const t = this.touch; if (t.active) { if (Math.abs(t.steer) > 0.02) { st = t.steer; analog = true; } if (t.boost) bo = true; if (t.brake) br = 1; if (t.gas) th = 1; }
     if (save.opts.auto && br < 0.1) th = 1;
